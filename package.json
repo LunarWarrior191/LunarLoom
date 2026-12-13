@@ -1,0 +1,47 @@
+{
+  "name": "lunar-rig",
+  "productName": "LunarLoom",
+  "version": "1.0.0",
+  "description": "月梭 LunarLoom · LUNAR AI Minecraft Mod Harness（AI Minecraft 模组工作台，可自定义 API）",
+  "main": "electron/main.js",
+  "author": "LunarLoom",
+  "license": "MIT",
+  "private": true,
+  "bin": {
+    "lrig": "bin/lrig.mjs",
+    "lunar-rig": "bin/lrig.mjs",
+    "lunar": "bin/lunar.mjs"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "mock": "node tools/mock-llm-server.cjs",
+    "test": "node scripts/e2e.js && node scripts/tools.js && node scripts/kernel.js && node scripts/build.js && node scripts/scaffold.js && node scripts/core.js && node scripts/pixel.js && node scripts/texture-api.js && node scripts/model.js && node scripts/ipc-workshops.js && node scripts/mirrors.js && node scripts/ui-smoke.mjs && node scripts/contracts.mjs",
+    "test:e2e": "node scripts/e2e.js",
+    "test:tools": "node scripts/tools.js",
+    "test:kernel": "node scripts/kernel.js",
+    "test:build": "node scripts/build.js",
+    "test:scaffold": "node scripts/scaffold.js",
+    "test:core": "node scripts/core.js",
+    "test:texture": "node scripts/texture-api.js",
+    "test:ui": "node scripts/ui-click.mjs",
+    "test:contracts": "node scripts/contracts.mjs",
+    "preview": "node scripts/ui-preview.mjs",
+    "icon": "node scripts/make-icon.js",
+    "pack": "node scripts/pack.mjs",
+    "repack": "node scripts/repack-asar.mjs",
+    "postinstall": "node scripts/patch-electron-name.mjs",
+    "test:pixel": "node scripts/pixel.js",
+    "test:model": "node scripts/model.js",
+    "preview:workshops": "node scripts/ui-workshops.mjs",
+    "test:ipc": "node scripts/ipc-workshops.js",
+    "test:mirrors": "node scripts/mirrors.js",
+    "test:mirrors:live": "node scripts/mirrors.js --live",
+    "publish:github": "node --use-system-ca scripts/publish-github.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "^33.4.11",
+    "jsdom": "^31.2.0"
+  }
+}

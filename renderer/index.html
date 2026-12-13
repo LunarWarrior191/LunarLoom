@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>月梭 LunarLoom · AI 做 Minecraft 模组</title>
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/app.css" />
+  <link rel="stylesheet" href="styles/chat.css" />
+  <link rel="stylesheet" href="styles/panels.css" />
+</head>
+<body>
+  <div id="boot" class="boot">
+    <div class="boot-cube"></div>
+    <p>正在打开工作台…</p>
+  </div>
+
+  <!-- 渲染层未捕获的异常显示在这里：宁愿难看，也不要什么都不发生 -->
+  <div id="fatalBar" class="fatal-bar" hidden></div>
+
+  <!-- 首次进入：配置模型 -->
+  <section id="welcome" class="welcome" hidden>
+    <div class="welcome-card">
+      <div class="welcome-brand">
+        <div class="logo-cube"></div>
+        <div>
+          <h1>月梭 LunarLoom</h1>
+          <p class="brand-sub">LUNAR AI Minecraft Mod Harness</p>
+          <p>用一句话做出一个能装进 <code>mods</code> 文件夹的 Minecraft 模组</p>
+        </div>
+      </div>
+      <div class="welcome-steps">
+        <div class="welcome-step"><b>1</b><span>填一个模型 API（OpenAI / Anthropic / Gemini / DeepSeek / 中转站都行）</span></div>
+        <div class="welcome-step"><b>2</b><span>选游戏版本，输入你的想法</span></div>
+        <div class="welcome-step"><b>3</b><span>它写代码、画贴图、编译，你在右边拿 jar</span></div>
+      </div>
+      <button class="btn primary big" id="welcomeSetup">开始配置</button>
+      <p class="welcome-note">所有数据都在本机：<span id="welcomePath">—</span></p>
+    </div>
+  </section>
+
+  <div class="shell" id="shell" hidden>
+    <!-- ───────────────────────────── 侧栏 -->
+    <aside class="sidebar" id="sidebar">
+      <header class="sidebar-head">
+        <div class="brand"><div class="logo-cube small"></div><b>月梭</b><span class="brand-sub small">LunarLoom</span></div>
+        <button class="icon-btn" id="collapseSide" title="收起侧栏">‹</button>
+      </header>
+      <button class="new-project" id="newProject">＋ 新建模组</button>
+      <div class="quick-actions">
+        <button class="quick" id="openSettingsQuick">⚙ 接口设置</button>
+        <button class="quick" id="openTexturesQuick">🎨 贴图工坊</button>
+      <button class="quick" id="openModelQuick">🧊 建模工坊</button>
+      </div>
+      <div class="project-list" id="projectList"></div>
+      <div class="empty-hint" id="projectEmpty">
+        还没有工程<br />点上面的「新建模组」开始
+      </div>
+      <footer class="sidebar-foot">
+        <button class="link" id="openPaths">数据目录</button>
+        <button class="link" id="openHelp">帮助</button>
+      </footer>
+    </aside>
+
+    <!-- ───────────────────────────── 主区 -->
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn" id="openSide" title="展开侧栏" hidden>☰</button>
+        <div class="topbar-title">
+          <b id="pageTitle">对话制作</b>
+          <span class="pill" id="targetPill" hidden></span>
+        </div>
+        <span class="run-state" id="runState">空闲</span>
+        <button class="btn tiny danger" id="stopButton" hidden>停止</button>
+        <span class="grow"></span>
+        <button class="icon-btn" id="moreButton" title="更多">⋯</button>
+        <button class="icon-btn" id="themeToggle" title="切换主题">◐</button>
+        <button class="icon-btn" id="openSettings" title="设置">⚙</button>
+      </header>
+
+      <section class="project-view">
+        <div class="chat-column" id="chatColumn">
+          <section class="hero" id="hero">
+            <div class="hero-logo"></div>
+            <h1>说一句话，做个模组</h1>
+            <p>AI 会自己写代码、画贴图、建模型、编译检查。你在右边拿走成品。</p>
+            <div class="starters" id="starters"></div>
+          </section>
+
+          <div class="conversation" id="conversation"></div>
+
+          <div class="dock">
+            <!-- 待办 = 经验条 -->
+            <div class="xp" id="runBar" hidden>
+              <button class="xp-track" id="runTrack" type="button">
+                <span class="xp-head"><span id="runStep">准备中</span><b id="runLevel">0/0</b></span>
+                <span class="xp-bar"><i id="runFill"></i><em class="xp-ticks" id="runTicks"></em></span>
+              </button>
+              <div class="xp-list" id="runList" hidden></div>
+            </div>
+
+            <div class="pending-files" id="fileChips" hidden></div>
+
+            <form class="composer" id="composer">
+              <div class="composer-input">
+                <textarea id="input" rows="1" placeholder="例如：做一个会发光的魔法南瓜灯，右键朝面前发射火球，冷却 3 秒"></textarea>
+              </div>
+              <div class="composer-bottom">
+                <button class="round-btn" id="attachButton" type="button" title="添加参考图或文件">＋</button>
+                <label class="plan-toggle" id="planToggle" title="先让 AI 把想法拆成一组创意，挑完再开工">
+                  <input type="checkbox" id="planSwitch" />
+                  <span class="switch"><i></i></span>
+                  <span class="plan-copy"><b>AI 构建</b><small id="planHint">关闭 · 原话直接制作</small></span>
+                </label>
+                <div class="model-switch" id="modelSwitch">
+                  <button class="model-trigger" type="button" id="modelTrigger">
+                    <i>✦</i><span id="modelLabel">模型</span>
+                  </button>
+                  <div class="model-menu" id="modelMenu" hidden></div>
+                </div>
+                <span class="grow"></span>
+                <span class="ctx" id="ctxMeter" title="本轮上下文占用">
+                  <b id="ctxText">上下文 0%</b>
+                  <i><em id="ctxFill"></em></i>
+                </span>
+                <button class="send" type="submit" id="sendButton" title="发送（Enter）">→</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <button class="assets-open" id="openAssets" title="展开资产栏" hidden>◧</button>
+        <aside class="assets-panel" id="assetsPanel">
+          <header>
+            <div><small>本项目产物</small><h2>资产</h2></div>
+            <span id="assetCount">0 个文件</span>
+            <button class="btn tiny" id="bundleButton" hidden>下载整包</button>
+            <button class="icon-btn" id="collapseAssets" title="收起资产栏">›</button>
+          </header>
+          <div id="assetContent" class="asset-content">
+            <p class="assets-empty">还没有产物。<br />AI 写出代码、贴图和模型后会出现在这里。</p>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <!-- 弹层：新建工程 -->
+  <div class="modal" id="newModal" hidden>
+    <div class="modal-card">
+      <header><h2>新建模组</h2><button class="icon-btn" data-close>✕</button></header>
+      <div class="modal-body">
+        <label class="field">
+          <span>模组名字</span>
+          <input id="newName" placeholder="魔法南瓜灯" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>modid（小写字母/数字/下划线，游戏里用它标识你的模组）</span>
+          <input id="newModid" placeholder="magic_lantern" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Java 包名（可以不改）</span>
+          <input id="newPackage" placeholder="com.example.magic_lantern" autocomplete="off" />
+        </label>
+        <div class="field">
+          <span>游戏版本</span>
+          <div class="version-grid" id="versionGrid"></div>
+        </div>
+        <div class="field">
+          <span>加载器</span>
+          <div class="loader-row" id="loaderRow"></div>
+        </div>
+        <p class="hint" id="newHint"></p>
+      </div>
+      <footer>
+        <button class="btn" data-close>取消</button>
+        <button class="btn primary" id="newGo">创建并开始</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 弹层：设置 -->
+  <div class="modal" id="settingsModal" hidden>
+    <div class="modal-card wide">
+      <header><h2>设置</h2><button class="icon-btn" data-close>✕</button></header>
+      <div class="settings-tabs">
+        <button class="tab on" data-tab="model">模型</button>
+        <button class="tab" data-tab="image">贴图</button>
+        <button class="tab" data-tab="web">联网</button>
+        <button class="tab" data-tab="toolchain">工具链</button>
+        <button class="tab" data-tab="about">关于</button>
+      </div>
+      <div class="modal-body" id="settingsBody"></div>
+      <footer>
+        <span class="hint" id="settingsHint"></span>
+        <span class="grow"></span>
+        <button class="btn" data-close>关闭</button>
+        <button class="btn primary" id="settingsSave">保存</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 弹层：AI 构建（计划） -->
+  <div class="modal" id="planModal" hidden>
+    <div class="modal-card wide">
+      <header><h2>AI 构建 · 先挑创意</h2><button class="icon-btn" data-close>✕</button></header>
+      <div class="modal-body" id="planBody"></div>
+      <footer>
+        <span class="hint" id="planHintText"></span>
+        <span class="grow"></span>
+        <button class="btn" data-close>取消</button>
+        <button class="btn primary" id="planGo">按这些开工</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 弹层：文件/贴图预览 -->
+  <div class="modal" id="previewModal" hidden>
+    <div class="modal-card wide preview">
+      <header><h2 id="previewTitle">预览</h2><button class="icon-btn" data-close>✕</button></header>
+      <div class="modal-body" id="previewBody"></div>
+      <footer>
+        <span class="hint" id="previewMeta"></span>
+        <span class="grow"></span>
+        <button class="btn" id="previewSave">另存为…</button>
+        <button class="btn" data-close>关闭</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 弹层：帮助 -->
+  <div class="modal" id="helpModal" hidden>
+    <div class="modal-card wide">
+      <header><h2>怎么用</h2><button class="icon-btn" data-close>✕</button></header>
+      <div class="modal-body help-body">
+        <h3>三步做出第一个模组</h3>
+        <ol>
+          <li><b>配接口</b>：设置 → 模型，选一家（DeepSeek / OpenAI / Claude / Gemini / 本地 Ollama 都行），填 key 和模型名，点「测试」。</li>
+          <li><b>新建模组</b>：选游戏版本和加载器，起个名字。</li>
+          <li><b>说想法</b>：比如「做一个会爆炸的苦力怕面包」。想更准就打开「AI 构建」，先挑创意。</li>
+        </ol>
+        <h3>编译需要 JDK</h3>
+        <p>第一次编译时程序会自动下载对应版本的 JDK 和 Gradle（约 200MB）。也可以自己在「设置 → 工具链」里指定已装的路径。基岩版附加包不需要 JDK。</p>
+        <h3>产物在哪</h3>
+        <p>右侧「资产」栏：编译出的 jar 在「模组本体」，贴图、模型、代码都在对应分类里。点「下载整包」可以一次拿走全部源码。</p>
+        <h3>不想开对话？两个工坊</h3>
+        <p>顶栏「⋯」里有两个面板，做的事和 AI 调的工具一模一样：</p>
+        <ul>
+          <li><b>贴图工坊</b>：说一句要画什么，一次出 4~9 张候选，点一张存进工程。方块图可平铺，能出 2/4/8 帧动画。</li>
+          <li><b>建模工坊</b>：20 种方块形态，默认「一整套」—— 模型、方块状态、物品模型、贴图、语言词条一起写，少一样游戏里就是紫黑格。</li>
+        </ul>
+        <h3>快捷键</h3>
+        <p><code>Enter</code> 发送 · <code>Shift+Enter</code> 换行 · <code>Ctrl+I</code> 开发者工具</p>
+      </div>
+      <footer><span class="grow"></span><button class="btn primary" data-close>知道了</button></footer>
+    </div>
+  </div>
+
+  <!-- 弹层：贴图工坊 -->
+  <div class="modal" id="textureModal" hidden>
+    <div class="modal-card wide">
+      <header><h2>贴图工坊</h2><button class="icon-btn" data-close>✕</button></header>
+      <div class="modal-body">
+        <label class="field">
+          <span>要画什么</span>
+          <input id="texPrompt" placeholder="比如：一颗发光的红宝石，边缘有裂纹" autocomplete="off" />
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>用途</span>
+            <select id="texKind">
+              <option value="item">物品（透明底）</option>
+              <option value="block">方块（满铺、可平铺）</option>
+              <option value="gui">界面 / 图标</option>
+            </select>
+          </label>
+          <label class="field">
+            <span id="texPatternLabel">图案</span>
+            <select id="texPattern"></select>
+          </label>
+          <label class="field">
+            <span>尺寸</span>
+            <select id="texSize">
+              <option value="16">16×16（原版风格）</option>
+              <option value="32">32×32</option>
+              <option value="64">64×64</option>
+            </select>
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>色数</span>
+            <select id="texColors">
+              <option value="4">4 档（极简）</option>
+              <option value="5" selected>5 档（原版感）</option>
+              <option value="7">7 档（细腻）</option>
+              <option value="9">9 档（渐变）</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>色板</span>
+            <select id="texPalette"><option value="">自动（按描述挑）</option></select>
+          </label>
+          <label class="field">
+            <span>一次画几张候选</span>
+            <select id="texCount">
+              <option value="1">1 张</option>
+              <option value="4" selected>4 张</option>
+              <option value="6">6 张</option>
+              <option value="9">9 张</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>动画</span>
+            <select id="texFrames">
+              <option value="1">不做动画</option>
+              <option value="2">2 帧</option>
+              <option value="4">4 帧</option>
+              <option value="8">8 帧</option>
+            </select>
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>文件名（存到工程里就叫这个）</span>
+            <input id="texName" placeholder="ruby（留空自动取名）" autocomplete="off" />
+          </label>
+          <label class="check-inline"><input type="checkbox" id="texPingpong" /> <span>动画来回播（回文）</span></label>
+        </div>
+        <div class="variant-grid" id="texVariants"></div>
+        <div class="zoom-bar" id="texZoom" role="group" aria-label="预览放大倍数"></div>
+        <div class="preview-canvas-wrap" id="texPreview"></div>
+        <div class="preview-tiled-wrap" id="texTiledWrap">
+          <canvas id="texTiled" class="preview-tiled" width="96" height="96"></canvas>
+          <span class="hint">这块是 3×3 平铺的样子 —— 方块贴图看接缝就看这里，四边不该有断线。</span>
+        </div>
+        <p class="hint" id="texHint">点一张候选定稿，再点「保存这张」；不点头一张就是默认。</p>
+      </div>
+      <footer>
+        <span class="grow"></span>
+        <button class="btn" data-close>关闭</button>
+        <button class="btn" id="texShuffle">换一批</button>
+        <button class="btn primary" id="texGo">保存这张</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 弹层：建模工坊 -->
+  <div class="modal" id="modelModal" hidden>
+    <div class="modal-card wide">
+      <header><h2>建模工坊</h2><button class="icon-btn" data-close>✕</button></header>
+      <div class="modal-body">
+        <div class="field-row">
+          <label class="field">
+            <span>做什么</span>
+            <select id="modelKind">
+              <option value="set" selected>一整套方块（状态 + 模型 + 物品模型 + 贴图）</option>
+              <option value="block">单个方块模型</option>
+              <option value="blockstate">方块状态</option>
+              <option value="item">物品模型</option>
+              <option value="elements">自定义盒子模型</option>
+              <option value="bbmodel">Blockbench 模型（.bbmodel）</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>名字（小写，游戏里用它）</span>
+            <input id="modelName" placeholder="ruby_block" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>形态</span>
+            <select id="modelShape"></select>
+          </label>
+        </div>
+        <div id="modelSlotBox">
+          <p class="hint" id="modelSlotHint">每个面用什么贴图。留空就自动按「名字 + 面」命名。</p>
+          <div class="slot-grid" id="modelSlots"></div>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>画贴图时的一句话描述（顺手画贴图用）</span>
+            <input id="modelPrompt" placeholder="比如：红宝石质感的方块" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>游戏里显示的名字</span>
+            <input id="modelLangName" placeholder="红宝石方块" autocomplete="off" />
+          </label>
+        </div>
+        <div class="field-row wrap">
+          <label class="check-inline"><input type="checkbox" id="modelPaint" checked /> <span>顺手把缺的贴图画出来</span></label>
+          <label class="check-inline"><input type="checkbox" id="modelLang" checked /> <span>写语言词条（zh_cn / en_us）</span></label>
+          <label class="field narrow" id="modelHandheldBox">
+            <span>手里拿着</span>
+            <select id="modelHandheld">
+              <option value="0">平放（item/generated）</option>
+              <option value="1">斜握（item/handheld）</option>
+            </select>
+          </label>
+        </div>
+        <div class="preview-canvas-wrap" id="modelPreview"><p class="hint">选好形态、填个名字，点「生成并保存」。</p></div>
+        <pre class="model-files" id="modelFiles" hidden></pre>
+        <p class="hint" id="modelHint">会直接写进当前工程；AI 之后也能接着改。</p>
+      </div>
+      <footer>
+        <span class="grow"></span>
+        <button class="btn" data-close>关闭</button>
+        <button class="btn" id="modelPreviewBtn">预览</button>
+        <button class="btn primary" id="modelGo">生成并保存</button>
+      </footer>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+  <script type="module" src="js/app.js"></script>
+  <script>
+    // 兜底：万一上面那个 module 压根没跑起来（历史上被 file:// 的 CORS 拦过一次），
+    // 至少别让人对着一个转圈干等 —— 把话写清楚，告诉他怎么查。
+    setTimeout(function () {
+      var boot = document.getElementById('boot');
+      if (!boot || boot.hidden) return;
+      boot.innerHTML = '<p>界面没能启动。</p>'
+        + '<p class="hint">按 Ctrl+R 重试。还是不行，就在命令行运行<br>'
+        + '<code>LunarLoom.exe --self-test</code><br>'
+        + '结果会写到 %APPDATA%\\LunarLoom\\ui-selftest.json，里面会指出是哪一步没过。</p>';
+    }, 12000);
+  </script>
+</body>
+</html>

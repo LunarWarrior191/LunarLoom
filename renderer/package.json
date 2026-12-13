@@ -1,0 +1,6 @@
+{
+  "name": "lunar-rig-renderer",
+  "private": true,
+  "type": "module",
+  "description": "渲染层是纯 ES module，不需要打包步骤；这个文件只是把模块类型声明清楚"
+}

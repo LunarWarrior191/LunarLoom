@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.e2e-data/
+.ui-test/
+.npm-cache/
+.electron-cache/
+_analysis/
+ui-smoke.out
+_probe.txt
+*.log
+.out/
+
+ui-headless.out
+ui-headless.err
+
+e.err
+e.out

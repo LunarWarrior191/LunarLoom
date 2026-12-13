@@ -1,0 +1,18 @@
+# 统一换行：仓库里一律 LF，Windows 上检出成 CRLF
+* text=auto eol=lf
+
+# 这些是二进制，别让 git 去算文本差异
+*.png binary
+*.ico binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.zip binary
+*.jar binary
+*.dll binary
+*.exe binary
+*.bbmodel binary
+
+# 打包产物和测试日志不参与语言统计
+dist/** linguist-vendored
+assets/*.png linguist-documentation
